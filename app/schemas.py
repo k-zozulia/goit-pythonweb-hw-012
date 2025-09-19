@@ -67,4 +67,3 @@ class Contact(ContactBase):
 
     class Config:
         from_attributes = True
-
