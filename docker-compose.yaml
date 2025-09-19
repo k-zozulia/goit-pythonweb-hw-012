@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  # PostgreSQL база даних
+  postgres:
+    image: postgres:13
+    container_name: contacts_postgres
+    environment:
+      POSTGRES_DB: contacts_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: mysecretpassword
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5434:5432"
+    networks:
+      - contacts_network
+
+  # Redis для rate limiting
+  redis:
+    image: redis:7-alpine
+    container_name: contacts_redis
+    ports:
+      - "6379:6379"
+    networks:
+      - contacts_network
+
+  # FastAPI додаток
+  api:
+    build: .
+    container_name: contacts_api
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://postgres:mysecretpassword@postgres:5432/contacts_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    volumes:
+      - .:/app
+    networks:
+      - contacts_network
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+volumes:
+  postgres_data:
+
+networks:
+  contacts_network:
+    driver: bridge
