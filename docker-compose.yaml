@@ -1,7 +1,6 @@
 version: '3.8'
 
 services:
-  # PostgreSQL база даних
   postgres:
     image: postgres:13
     container_name: contacts_postgres
@@ -12,11 +11,10 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
-      - "5434:5432"
+      - "5432:5432"
     networks:
       - contacts_network
 
-  # Redis для rate limiting
   redis:
     image: redis:7-alpine
     container_name: contacts_redis
@@ -25,7 +23,6 @@ services:
     networks:
       - contacts_network
 
-  # FastAPI додаток
   api:
     build: .
     container_name: contacts_api
@@ -34,6 +31,16 @@ services:
     environment:
       - DATABASE_URL=postgresql://postgres:mysecretpassword@postgres:5432/contacts_db
       - REDIS_URL=redis://redis:6379
+      - MAIL_USERNAME=${MAIL_USERNAME}
+      - MAIL_PASSWORD=${MAIL_PASSWORD}
+      - MAIL_FROM=${MAIL_FROM}
+      - MAIL_PORT=${MAIL_PORT}
+      - MAIL_SERVER=${MAIL_SERVER}
+      - MAIL_FROM_NAME=${MAIL_FROM_NAME}
+      - MAIL_STARTTLS=${MAIL_STARTTLS}
+      - MAIL_SSL_TLS=${MAIL_SSL_TLS}
+      - USE_CREDENTIALS=${USE_CREDENTIALS}
+      - VALIDATE_CERTS=${VALIDATE_CERTS}
     depends_on:
       - postgres
       - redis

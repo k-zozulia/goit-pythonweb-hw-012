@@ -1,5 +1,5 @@
 from datetime import timedelta
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, BackgroundTasks, Request
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from slowapi import Limiter
@@ -7,13 +7,15 @@ from slowapi.util import get_remote_address
 import cloudinary
 import cloudinary.uploader
 from decouple import config
-from fastapi import Request
-
 
 from app import schemas
 from app.database import get_db
-from app.auth_service import authenticate_user, create_access_token, get_current_user, ACCESS_TOKEN_EXPIRE_MINUTES
+from app.auth_service import (
+    authenticate_user, create_access_token, get_current_user,
+    ACCESS_TOKEN_EXPIRE_MINUTES, get_email_from_token
+)
 from app.crud import users as user_crud
+from app.services import email as email_service
 
 limiter = Limiter(key_func=get_remote_address)
 
@@ -27,20 +29,35 @@ router = APIRouter(prefix="/auth", tags=["authentication"])
 
 
 @router.post("/register", response_model=schemas.UserResponse, status_code=status.HTTP_201_CREATED)
-def register_user(user: schemas.UserCreate, db: Session = Depends(get_db)):
-    return user_crud.create_user(db=db, user=user)
+def register_user(
+        user: schemas.UserCreate,
+        background_tasks: BackgroundTasks,
+        request: Request,
+        db: Session = Depends(get_db)
+):
+    db_user = user_crud.create_user(db=db, user=user)
+
+    background_tasks.add_task(
+        email_service.send_verification_email,
+        db_user.email,
+        db_user.username,
+        str(request.base_url)
+    )
+
+    return db_user
 
 
 @router.post("/login", response_model=schemas.Token)
 def login_user(
-        form_data: OAuth2PasswordRequestForm = Depends(),
+        user_login: schemas.UserLogin,
         db: Session = Depends(get_db)
 ):
-    user = authenticate_user(db, form_data.username, form_data.password)
+
+    user = authenticate_user(db, user_login.email, user_login.password)
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect email or password",
+            detail="Incorrect email or password, or email not verified",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
@@ -54,8 +71,8 @@ def login_user(
 @router.get("/me", response_model=schemas.UserResponse)
 @limiter.limit("10/minute")
 def get_current_user_info(
-    request: Request,
-    current_user: schemas.UserResponse = Depends(get_current_user)
+        request: Request,
+        current_user: schemas.UserResponse = Depends(get_current_user)
 ):
     return current_user
 
@@ -106,12 +123,57 @@ def upload_avatar(
         )
 
 
-@router.post("/verify-email/{user_id}")
-def verify_email(user_id: int, db: Session = Depends(get_db)):
-    user = user_crud.verify_user_email(db, user_id)
-    if not user:
+@router.get("/verify-email/{token}")
+def verify_email(token: str, db: Session = Depends(get_db)):
+    try:
+        email = get_email_from_token(token)
+
+        user = user_crud.verify_user_email(db, email)
+
+        if not user:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="User not found"
+            )
+
+        if user.is_verified:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Email already verified"
+            )
+
+        return {"message": "Email verified successfully"}
+
+    except HTTPException:
+        raise
+    except Exception as e:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found"
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Verification failed: {str(e)}"
         )
-    return {"message": "Email verified successfully"}
+
+@router.post("/request-verify-email")
+@limiter.limit("3/hour")
+def request_verify_email(
+        request_data: schemas.RequestEmail,
+        background_tasks: BackgroundTasks,
+        request: Request,
+        db: Session = Depends(get_db)
+):
+    user = user_crud.get_user_by_email(db, request_data.email)
+
+    if not user:
+        return {"message": "If the email exists, a verification link has been sent"}
+
+    if user.is_verified:
+        return {"message": "Email already verified"}
+
+    background_tasks.add_task(
+        email_service.send_verification_email,
+        user.email,
+        user.username,
+        str(request.base_url)
+    )
+
+    return {"message": "Verification email sent. Please check your inbox."}
+

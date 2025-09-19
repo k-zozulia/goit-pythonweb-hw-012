@@ -13,7 +13,9 @@ class User(Base):
     is_verified = Column(Boolean, default=False)
     avatar = Column(String(255), nullable=True)
 
-    contacts = relationship("Contact", back_populates="owner", cascade="all, delete-orphan")
+    contacts = relationship(
+        "Contact", back_populates="owner", cascade="all, delete-orphan"
+    )
 
 
 class Contact(Base):

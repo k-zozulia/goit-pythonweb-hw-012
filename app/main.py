@@ -6,7 +6,7 @@ from slowapi.errors import RateLimitExceeded
 
 from app.database import engine
 from app import models
-from app.routers import contacts, auth_routers
+from app.routers import contacts, auth
 
 models.Base.metadata.create_all(bind=engine)
 
@@ -25,7 +25,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(auth_routers.router)
+app.include_router(auth.router)
 app.include_router(contacts.router)
 
 

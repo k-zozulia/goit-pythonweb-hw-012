@@ -14,7 +14,7 @@ router = APIRouter(prefix="/contacts", tags=["contacts"])
 def create_contact(
     contact: schemas.ContactCreate,
     db: Session = Depends(get_db),
-    current_user: schemas.UserResponse = Depends(get_current_user)
+    current_user: schemas.UserResponse = Depends(get_current_user),
 ):
     return contact_crud.create_contact(db=db, contact=contact, user_id=current_user.id)
 
@@ -25,19 +25,21 @@ def read_contacts(
     limit: int = 100,
     search: Optional[str] = Query(None, description="Search by name, surname or email"),
     db: Session = Depends(get_db),
-    current_user: schemas.UserResponse = Depends(get_current_user)
+    current_user: schemas.UserResponse = Depends(get_current_user),
 ):
     if search:
         return contact_crud.search_contacts(
             db, user_id=current_user.id, query=search, skip=skip, limit=limit
         )
-    return contact_crud.get_contacts(db, user_id=current_user.id, skip=skip, limit=limit)
+    return contact_crud.get_contacts(
+        db, user_id=current_user.id, skip=skip, limit=limit
+    )
 
 
 @router.get("/upcoming-birthdays", response_model=List[schemas.Contact])
 def get_upcoming_birthdays(
     db: Session = Depends(get_db),
-    current_user: schemas.UserResponse = Depends(get_current_user)
+    current_user: schemas.UserResponse = Depends(get_current_user),
 ):
     return contact_crud.get_upcoming_birthdays(db, user_id=current_user.id)
 
@@ -46,9 +48,11 @@ def get_upcoming_birthdays(
 def read_contact(
     contact_id: int,
     db: Session = Depends(get_db),
-    current_user: schemas.UserResponse = Depends(get_current_user)
+    current_user: schemas.UserResponse = Depends(get_current_user),
 ):
-    db_contact = contact_crud.get_contact(db, contact_id=contact_id, user_id=current_user.id)
+    db_contact = contact_crud.get_contact(
+        db, contact_id=contact_id, user_id=current_user.id
+    )
     if db_contact is None:
         raise HTTPException(status_code=404, detail="Contact not found")
     return db_contact
@@ -59,7 +63,7 @@ def update_contact(
     contact_id: int,
     contact: schemas.ContactUpdate,
     db: Session = Depends(get_db),
-    current_user: schemas.UserResponse = Depends(get_current_user)
+    current_user: schemas.UserResponse = Depends(get_current_user),
 ):
     db_contact = contact_crud.update_contact(
         db, contact_id=contact_id, contact=contact, user_id=current_user.id
@@ -73,9 +77,11 @@ def update_contact(
 def delete_contact(
     contact_id: int,
     db: Session = Depends(get_db),
-    current_user: schemas.UserResponse = Depends(get_current_user)
+    current_user: schemas.UserResponse = Depends(get_current_user),
 ):
-    db_contact = contact_crud.delete_contact(db, contact_id=contact_id, user_id=current_user.id)
+    db_contact = contact_crud.delete_contact(
+        db, contact_id=contact_id, user_id=current_user.id
+    )
     if db_contact is None:
         raise HTTPException(status_code=404, detail="Contact not found")
     return {"message": "Contact deleted successfully"}

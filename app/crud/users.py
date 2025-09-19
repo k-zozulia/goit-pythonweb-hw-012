@@ -18,21 +18,19 @@ def create_user(db: Session, user: schemas.UserCreate):
     if existing_user:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="User with this email already exists"
+            detail="User with this email already exists",
         )
 
     existing_username = get_user_by_username(db, user.username)
     if existing_username:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="User with this username already exists"
+            detail="User with this username already exists",
         )
 
     hashed_password = get_password_hash(user.password)
     db_user = models.User(
-        email=user.email,
-        username=user.username,
-        hashed_password=hashed_password
+        email=user.email, username=user.username, hashed_password=hashed_password
     )
 
     try:
@@ -43,8 +41,7 @@ def create_user(db: Session, user: schemas.UserCreate):
     except IntegrityError:
         db.rollback()
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="User already exists"
+            status_code=status.HTTP_409_CONFLICT, detail="User already exists"
         )
 
 
@@ -62,10 +59,15 @@ def update_user(db: Session, user_id: int, user_update: schemas.UserUpdate):
     return db_user
 
 
-def verify_user_email(db: Session, user_id: int):
-    db_user = db.query(models.User).filter(models.User.id == user_id).first()
-    if db_user:
-        db_user.is_verified = True
-        db.commit()
-        db.refresh(db_user)
+def verify_user_email(db: Session, email: str):
+    db_user = db.query(models.User).filter(models.User.email == email).first()
+    if not db_user:
+        return None
+
+    if db_user.is_verified:
+        return db_user
+
+    db_user.is_verified = True
+    db.commit()
+    db.refresh(db_user)
     return db_user

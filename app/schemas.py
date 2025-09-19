@@ -31,6 +31,10 @@ class UserUpdate(BaseModel):
     avatar: Optional[str] = None
 
 
+class RequestEmail(BaseModel):
+    email: EmailStr
+
+
 class Token(BaseModel):
     access_token: str
     token_type: str
@@ -63,3 +67,4 @@ class Contact(ContactBase):
 
     class Config:
         from_attributes = True
+

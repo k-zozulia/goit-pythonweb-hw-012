@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Email Verification</title>
+    <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background-color: #f4f4f4; padding: 20px; border-radius: 5px; margin-bottom: 20px; }
+        .button { background-color: #007bff; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block; margin: 10px 0; }
+        .footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee; font-size: 12px; color: #666; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2>Welcome, {{ username }}!</h2>
+        <p>Thank you for signing up for Contacts API.</p>
+    </div>
+
+    <div>
+        <p>Your account has been created, but we need you to verify your email address.</p>
+        <p>Please click the button below to confirm your email:</p>
+
+        <a href="{{ host }}/auth/verify-email/{{ token }}" class="button">
+            Verify Email Address
+        </a>
+
+        <p style="font-size: 14px; color: #666;">
+            Or copy and paste this link into your browser:<br>
+            <a href="{{ host }}/auth/verify-email/{{ token }}">{{ host }}/auth/verify-email/{{ token }}</a>
+        </p>
+
+        <p>If you did not create an account, please ignore this email.</p>
+    </div>
+
+    <div class="footer">
+        <p>Best regards,<br>The Contacts API Team</p>
+        <p>This is an automated message, please do not reply to this email.</p>
+    </div>
+</body>
+</html>
