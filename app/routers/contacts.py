@@ -16,6 +16,16 @@ def create_contact(
     db: Session = Depends(get_db),
     current_user: schemas.UserResponse = Depends(get_current_user),
 ):
+    """Create a new contact for the current user.
+
+    Args:
+        contact (schemas.ContactCreate): The contact creation data.
+        db (Session, optional): The database session.
+        current_user (schemas.UserResponse, optional): The current user.
+
+    Returns:
+        schemas.Contact: The created contact.
+    """
     return contact_crud.create_contact(db=db, contact=contact, user_id=current_user.id)
 
 
@@ -27,6 +37,18 @@ def read_contacts(
     db: Session = Depends(get_db),
     current_user: schemas.UserResponse = Depends(get_current_user),
 ):
+    """Read contacts for the current user, with optional search and pagination.
+
+    Args:
+        skip (int, optional): Number of records to skip. Defaults to 0.
+        limit (int, optional): Maximum records to return. Defaults to 100.
+        search (Optional[str], optional): Search query.
+        db (Session, optional): The database session.
+        current_user (schemas.UserResponse, optional): The current user.
+
+    Returns:
+        List[schemas.Contact]: List of contacts.
+    """
     if search:
         return contact_crud.search_contacts(
             db, user_id=current_user.id, query=search, skip=skip, limit=limit
@@ -41,6 +63,15 @@ def get_upcoming_birthdays(
     db: Session = Depends(get_db),
     current_user: schemas.UserResponse = Depends(get_current_user),
 ):
+    """Get contacts with upcoming birthdays for the current user.
+
+    Args:
+        db (Session, optional): The database session.
+        current_user (schemas.UserResponse, optional): The current user.
+
+    Returns:
+        List[schemas.Contact]: List of contacts with upcoming birthdays.
+    """
     return contact_crud.get_upcoming_birthdays(db, user_id=current_user.id)
 
 
@@ -50,6 +81,19 @@ def read_contact(
     db: Session = Depends(get_db),
     current_user: schemas.UserResponse = Depends(get_current_user),
 ):
+    """Read a specific contact by ID for the current user.
+
+    Args:
+        contact_id (int): The contact ID.
+        db (Session, optional): The database session.
+        current_user (schemas.UserResponse, optional): The current user.
+
+    Returns:
+        schemas.Contact: The contact.
+
+    Raises:
+        HTTPException: If contact not found.
+    """
     db_contact = contact_crud.get_contact(
         db, contact_id=contact_id, user_id=current_user.id
     )
@@ -65,6 +109,20 @@ def update_contact(
     db: Session = Depends(get_db),
     current_user: schemas.UserResponse = Depends(get_current_user),
 ):
+    """Update a contact by ID for the current user.
+
+    Args:
+        contact_id (int): The contact ID.
+        contact (schemas.ContactUpdate): The update data.
+        db (Session, optional): The database session.
+        current_user (schemas.UserResponse, optional): The current user.
+
+    Returns:
+        schemas.Contact: The updated contact.
+
+    Raises:
+        HTTPException: If contact not found.
+    """
     db_contact = contact_crud.update_contact(
         db, contact_id=contact_id, contact=contact, user_id=current_user.id
     )
@@ -79,6 +137,19 @@ def delete_contact(
     db: Session = Depends(get_db),
     current_user: schemas.UserResponse = Depends(get_current_user),
 ):
+    """Delete a contact by ID for the current user.
+
+    Args:
+        contact_id (int): The contact ID.
+        db (Session, optional): The database session.
+        current_user (schemas.UserResponse, optional): The current user.
+
+    Returns:
+        dict: Deletion message.
+
+    Raises:
+        HTTPException: If contact not found.
+    """
     db_contact = contact_crud.delete_contact(
         db, contact_id=contact_id, user_id=current_user.id
     )

@@ -4,6 +4,7 @@ from app.database import Base
 
 
 class User(Base):
+
     __tablename__ = "users"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -12,6 +13,7 @@ class User(Base):
     hashed_password = Column(String(255), nullable=False)
     is_verified = Column(Boolean, default=False)
     avatar = Column(String(255), nullable=True)
+    role = Column(String(20), default="user", nullable=False)
 
     contacts = relationship(
         "Contact", back_populates="owner", cascade="all, delete-orphan"
@@ -19,6 +21,7 @@ class User(Base):
 
 
 class Contact(Base):
+
     __tablename__ = "contacts"
 
     id = Column(Integer, primary_key=True, index=True)

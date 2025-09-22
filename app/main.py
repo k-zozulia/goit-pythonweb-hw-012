@@ -7,8 +7,10 @@ from slowapi.errors import RateLimitExceeded
 from app.database import engine
 from app import models
 from app.routers import contacts, auth
+import os
 
-models.Base.metadata.create_all(bind=engine)
+if os.getenv("TESTING") != "true":
+    models.Base.metadata.create_all(bind=engine)
 
 limiter = Limiter(key_func=get_remote_address)
 
@@ -31,4 +33,9 @@ app.include_router(contacts.router)
 
 @app.get("/")
 def root():
+    """Root endpoint welcoming users to the API.
+
+    Returns:
+        dict: Welcome message.
+    """
     return {"message": "Welcome to Contacts API with Authentication"}

@@ -3,7 +3,7 @@ from fastapi_mail import FastMail, MessageSchema, ConnectionConfig, MessageType
 from fastapi_mail.errors import ConnectionErrors
 from pydantic import EmailStr
 from decouple import config
-from app.auth_service import create_email_token
+from app.auth_service import create_email_token, create_password_reset_token
 
 
 conf = ConnectionConfig(
@@ -22,6 +22,16 @@ conf = ConnectionConfig(
 
 
 async def send_verification_email(email: EmailStr, username: str, host: str):
+    """Send a verification email to the user.
+
+    Args:
+        email (EmailStr): The recipient's email.
+        username (str): The user's username.
+        host (str): The host URL for the verification link.
+
+    Returns:
+        bool: True if sent successfully, False otherwise.
+    """
     try:
         token = create_email_token({"sub": str(email)})
 
@@ -41,5 +51,37 @@ async def send_verification_email(email: EmailStr, username: str, host: str):
         return True
 
     except ConnectionErrors as err:
-        print(f"Email sending error: {err}")
+        return False
+
+
+async def send_password_reset_email(email: EmailStr, username: str, host: str):
+    """Send a password reset email to the user.
+
+    Args:
+        email (EmailStr): The recipient's email.
+        username (str): The user's username.
+        host (str): The host URL for the reset link.
+
+    Returns:
+        bool: True if sent successfully, False otherwise.
+    """
+    try:
+        token = create_password_reset_token({"sub": str(email)})
+
+        message = MessageSchema(
+            subject="Password Reset Request",
+            recipients=[email],
+            template_body={
+                "host": host,
+                "username": username,
+                "token": token,
+            },
+            subtype=MessageType.html,
+        )
+
+        fm = FastMail(conf)
+        await fm.send_message(message, template_name="reset_password.html")
+        return True
+
+    except ConnectionErrors as err:
         return False
